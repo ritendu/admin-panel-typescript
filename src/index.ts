@@ -1,25 +1,28 @@
 // src/index.ts
 
 import express, { Request, Response, NextFunction } from 'express';
+import { MongooseConnection } from './utils/MongooseConnection';
+import { Logger } from './utils/Logger';
+import { EnvValidator } from './utils/EnvValidator';
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const logger = Logger.getInstance();
 
-// Middleware to parse JSON
-app.use(express.json());
 
-// Simple route
-app.get('/', (req: Request, res: Response) => {
-  res.send('Hello from Express + TypeScript!');
-});
+async function bootstrap(){
+  EnvValidator.validateEnv(); // Validate environment variables  
+  const mongoUri = process.env.MONGO_URI || 'mongodb://localhost:27017/mydatabase'; // Replace with your MongoDB URI  
+  await MongooseConnection.getInstance().connect(mongoUri);
+  app.use(express.json());
+//   app.use('/api', routes);
 
-// Basic error handler middleware
-app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
-  console.error(err.stack);
-  res.status(500).json({ message: 'Something went wrong!' });
-});
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => {
+    logger.log(`Server running on port ${PORT}`);
+  });
+}
 
-// Start the server
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
+bootstrap().catch(error => {
+  logger.log(`Error during bootstrap: ${error}`);
+  process.exit(1);
 });
